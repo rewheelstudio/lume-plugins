@@ -1,0 +1,49 @@
+name: Check
+
+on:
+  pull_request:
+  # Where lume's CI proposes new versions of the official plugins.
+  push:
+    branches: [from-lume]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          bin/lume-repo list packages > list.md
+          cat list.md | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: list
+          path: list.md
+          retention-days: 1
+
+  propose:
+    if: github.event_name == 'push'
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: list
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="$(git log -1 --format=%s)"
+          number="$(gh pr list --head from-lume --base main --json number --jq '.[0].number')"
+          if [ -n "$number" ]; then
+            gh pr edit "$number" --title "$title" --body-file list.md
+          else
+            gh pr create --head from-lume --base main --title "$title" --body-file list.md
+          fi

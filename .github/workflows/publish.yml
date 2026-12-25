@@ -1,0 +1,81 @@
+name: Publish
+
+on:
+  push:
+    branches: [main]
+    paths: ["packages/**"]
+  # The store shows installs as of the last run.
+  schedule:
+    - cron: "23 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish
+
+jobs:
+  # The only job that sees the key.
+  sign:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: signing
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - env:
+          KEY: ${{ secrets.LUME_REPO_KEY }}
+          AT: ${{ github.server_url }}/${{ github.repository }}/releases/download
+        run: |
+          umask 077
+          printf '%s' "$KEY" | base64 -d > "$RUNNER_TEMP/key"
+          trap 'rm -f "$RUNNER_TEMP/key"' EXIT
+          bin/lume-repo index packages out --key "$RUNNER_TEMP/key" --at "$AT"
+          bin/lume-repo check out/repo.lume
+      - uses: actions/upload-artifact@v7
+        with:
+          name: index
+          path: out/repo.lume
+          retention-days: 1
+
+  release:
+    needs: sign
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: index
+          path: out
+      - run: scripts/release.sh out/repo.lume
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  site:
+    needs: release
+    if: ${{ !cancelled() && (needs.release.result == 'success' || github.event_name == 'schedule') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: scripts/site.sh out
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: out
+      - id: deploy
+        uses: actions/deploy-pages@v5

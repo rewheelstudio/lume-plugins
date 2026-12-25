@@ -1,0 +1,6 @@
+{
+  "name": "lume",
+  "by_lume": ["sudoku", "weather"],
+  "featured": ["sudoku", "weather"],
+  "blocked": []
+}
