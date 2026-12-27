@@ -2,9 +2,9 @@ name: Check
 
 on:
   pull_request:
-  # Where lume's CI proposes new versions of the official plugins.
+  # Where lume's CI proposes new versions of the official plugins, and of lume.
   push:
-    branches: [from-lume]
+    branches: [from-lume, from-lume-release]
 
 permissions:
   contents: read
@@ -41,9 +41,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           title="$(git log -1 --format=%s)"
-          number="$(gh pr list --head from-lume --base main --json number --jq '.[0].number')"
+          number="$(gh pr list --head "$GITHUB_REF_NAME" --base main --json number --jq '.[0].number')"
           if [ -n "$number" ]; then
             gh pr edit "$number" --title "$title" --body-file list.md
           else
-            gh pr create --head from-lume --base main --title "$title" --body-file list.md
+            gh pr create --head "$GITHUB_REF_NAME" --base main --title "$title" --body-file list.md
           fi

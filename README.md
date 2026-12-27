@@ -6,6 +6,8 @@ shows what is merged here.
 - `packages/`: the current package of each plugin (`.lume`) and the words and
   pictures the store shows about it (`.about`). `repo.json` says which the
   store features, which are made by lume, and which are blocked.
+- `packages/lume.json`: the latest version of lume itself. Merging a new one offers
+  it to every Kindle that has lume.
 - `bin/lume-repo`: checks and signs packages. Built from lume's source by its CI.
 
 A pull request shows what its packages may do. Merging it signs them, adds them
