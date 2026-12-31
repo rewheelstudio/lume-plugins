@@ -1,6 +1,6 @@
 {
   "name": "lume",
-  "by_lume": ["sudoku", "weather"],
+  "by_lume": ["fonts", "sudoku", "weather"],
   "featured": ["sudoku", "weather"],
   "blocked": []
 }
